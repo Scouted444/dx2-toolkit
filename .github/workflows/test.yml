@@ -1,0 +1,26 @@
+name: Test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: dx2-toolkit
+      - uses: actions/checkout@v4
+        with:
+          repository: Scouted444/kpa-creator
+          path: kpa-creator
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y clang lld llvm
+      - run: clang --target=armv5te-none-eabi -march=armv5te -x c -c /dev/null -o /dev/null
+      - run: pip install pytest
+      - run: python -m pytest -q tests
+        working-directory: dx2-toolkit

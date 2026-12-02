@@ -1,0 +1,5 @@
+# kpa-creator is a sister project, not on PyPI. Either check it out next to
+# this repo (the default dev layout, already on sys.path in installer/ and
+# tools/), or install it explicitly:
+#   pip install "kpa-creator @ git+https://github.com/Scouted444/kpa-creator"
+pytest
