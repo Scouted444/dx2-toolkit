@@ -28,7 +28,51 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT.parent / "kpa-creator"))  # dev checkout layout; see README for install
+
+
+def _load_kpa_creator():
+    """Make kpa_creator importable, trying the usual places before giving up.
+
+    This only matters if kpa-creator wasn't `pip install`-ed: a plain
+    `import kpa_creator` already works in that case and none of this runs.
+    Otherwise we try the dev checkout layouts people actually end up with
+    (sibling folder, nested folder, current directory) before failing with
+    a message that says exactly what to do, instead of a bare traceback.
+    """
+    try:
+        import kpa_creator  # noqa: F401
+        return
+    except ImportError:
+        pass
+
+    candidates = [
+        ROOT.parent / "kpa-creator",      # sibling checkout (what the README shows)
+        ROOT / "kpa-creator",             # kpa-creator cloned inside dx2-toolkit
+        Path.cwd() / "kpa-creator",       # running from a parent folder
+    ]
+    for candidate in candidates:
+        if (candidate / "kpa_creator" / "__init__.py").is_file():
+            sys.path.insert(0, str(candidate))
+            try:
+                import kpa_creator  # noqa: F401
+                return
+            except ImportError:
+                continue
+
+    sys.exit(
+        "dx2tool needs kpa-creator, and couldn't find it.\n\n"
+        "Fix this with ONE of:\n"
+        "  1) Clone it next to this folder, so you have:\n"
+        "       .../kpa-creator/\n"
+        "       .../dx2-toolkit/\n"
+        "     git clone https://github.com/Scouted444/kpa-creator\n\n"
+        "  2) Install it as a package instead:\n"
+        '     pip install "kpa-creator @ git+https://github.com/Scouted444/kpa-creator"\n\n'
+        f"Looked in: {', '.join(str(c) for c in candidates)}"
+    )
+
+
+_load_kpa_creator()
 
 from kpa_creator.kpa import KPAError, KPAFile  # noqa: E402
 from kpa_creator.editing import replace_bank_with_file, set_icon_file  # noqa: E402

@@ -13,10 +13,42 @@ import argparse
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent / "kpa-creator"))
+ROOT = Path(__file__).resolve().parent.parent
 
 BEFORE = b"DX2-PROBE-BEFORE"
 AFTER = b"DX2-PROBE-EXECUTED-OK!!"
+
+
+def _load_kpa_creator():
+    try:
+        import kpa_creator  # noqa: F401
+        return
+    except ImportError:
+        pass
+
+    candidates = [
+        ROOT.parent / "kpa-creator",
+        ROOT / "kpa-creator",
+        Path.cwd() / "kpa-creator",
+    ]
+    for candidate in candidates:
+        if (candidate / "kpa_creator" / "__init__.py").is_file():
+            sys.path.insert(0, str(candidate))
+            try:
+                import kpa_creator  # noqa: F401
+                return
+            except ImportError:
+                continue
+
+    sys.exit(
+        "check_probe.py needs kpa-creator, and couldn't find it.\n\n"
+        "Fix this with ONE of:\n"
+        "  1) Clone it next to this folder:\n"
+        "     git clone https://github.com/Scouted444/kpa-creator\n\n"
+        "  2) Install it as a package instead:\n"
+        '     pip install "kpa-creator @ git+https://github.com/Scouted444/kpa-creator"\n\n'
+        f"Looked in: {', '.join(str(c) for c in candidates)}"
+    )
 
 
 def main():
@@ -25,6 +57,7 @@ def main():
     p.add_argument("device_kpa", type=Path, help="the .KPA read back from the watch after running the probe")
     args = p.parse_args()
 
+    _load_kpa_creator()
     from kpa_creator.kpa import KPAFile
 
     built = args.probe_bin.read_bytes()
