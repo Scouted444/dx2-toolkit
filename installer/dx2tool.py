@@ -77,6 +77,8 @@ _load_kpa_creator()
 from kpa_creator.kpa import KPAError, KPAFile  # noqa: E402
 from kpa_creator.editing import replace_bank_with_file, set_icon_file  # noqa: E402
 
+__version__ = "1.0.0"
+
 APPS_SUBPATH = Path("VTE_DATA") / "LL" / "APPS"
 
 
@@ -217,11 +219,24 @@ def cmd_set_icon(args) -> int:
 
 
 def _build_app(app_dir: Path, output: Path, *, memory: int, defines: list[str]) -> Path:
-    cmd = [sys.executable, str(ROOT / "tools" / "build_app.py"), str(app_dir),
+    build_script = ROOT / "tools" / "build_app.py"
+    if not build_script.is_file():
+        raise ToolError(
+            "This command needs the full dx2-toolkit source checkout (not just the "
+            "packaged .exe), plus a clang/lld/llvm toolchain, to cross-compile the "
+            "ARM app first. See docs/BUILDING.md."
+        )
+    cmd = [sys.executable, str(build_script), str(app_dir),
            "-o", str(output), "--memory", str(memory)]
     for d in defines:
         cmd += ["-D", d]
-    subprocess.run(cmd, check=True)
+    try:
+        subprocess.run(cmd, check=True)
+    except FileNotFoundError as exc:
+        raise ToolError(
+            f"Couldn't run the build step ({exc}). You need clang, lld and llvm "
+            "installed and on PATH - see docs/BUILDING.md."
+        ) from exc
     return output
 
 
@@ -265,6 +280,7 @@ def cmd_install_launcher(args) -> int:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="dx2tool", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--version", action="version", version=f"dx2tool {__version__}")
     sub = p.add_subparsers(dest="command", required=True)
 
     def with_drive(sp):

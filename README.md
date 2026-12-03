@@ -70,6 +70,18 @@ into - recoverable with your backup, but you should expect to need it.
 
 ## Getting started
 
+**Windows, no Python needed:** grab `dx2tool.exe` from the latest build's
+[Actions artifacts](https://github.com/Scouted444/dx2-toolkit/actions) (or a
+tagged [release](https://github.com/Scouted444/dx2-toolkit/releases), once one
+exists) and run it from a terminal, e.g. `dx2tool.exe list --drive D:\`. It
+bundles kpa-creator, so no sibling checkout or pip install is needed - but it
+only covers the no-exploit commands (`list`/`backup`/`restore`/`install`/
+`rename`/`set-icon`). `install-probe`/`install-launcher` need the full source
+checkout and a clang/lld/llvm toolchain, since those cross-compile ARM code
+first - see below.
+
+**From source (any OS, needed for `install-probe`/`install-launcher`):**
+
 ```
 git clone https://github.com/Scouted444/kpa-creator      # sister project; this depends on it
 git clone https://github.com/Scouted444/dx2-toolkit

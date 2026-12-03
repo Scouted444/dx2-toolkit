@@ -24,3 +24,39 @@ jobs:
       - run: pip install pytest
       - run: python -m pytest -q tests
         working-directory: dx2-toolkit
+
+  windows-exe:
+    needs: test
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: dx2-toolkit
+      - uses: actions/checkout@v4
+        with:
+          repository: Scouted444/kpa-creator
+          path: kpa-creator
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyinstaller pillow pytest
+      - run: pip install .\kpa-creator
+      - run: python -m pytest -q tests
+        working-directory: dx2-toolkit
+      - name: "Build dx2tool.exe (no-exploit commands only: list/backup/restore/install/rename/set-icon)"
+        working-directory: dx2-toolkit
+        run: pyinstaller --noconfirm --onefile --console --name dx2tool installer\dx2tool.py
+      - name: Check the exe runs
+        working-directory: dx2-toolkit
+        run: dist\dx2tool.exe --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dx2tool-windows
+          path: dx2-toolkit/dist/*.exe
+      - name: Publish release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dx2-toolkit/dist/*.exe
